@@ -26,10 +26,11 @@ subprojects {
 
     publishing {
         repositories {
-            // Local test repository until the maven is up, see README
+            // Local test repository until the maven is up, see README; from a worktree in GradlePlugins-wt it's one up
             maven {
                 name = "local"
-                url = rootProject.layout.projectDirectory.dir("../maven")
+                def checkout = rootProject.layout.projectDirectory
+                url = checkout.asFile.parentFile.name == "GradlePlugins-wt" ? checkout.dir("../../maven") : checkout.dir("../maven")
             }
         }
     }
