@@ -2,6 +2,8 @@ package com.supermartijn642.moddev.gradle;
 
 import me.modmuss50.mpp.ModPublishExtension;
 import me.modmuss50.mpp.ReleaseType;
+import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment;
+import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.dsl.RepositoryHandler;
@@ -16,6 +18,7 @@ import org.gradle.language.jvm.tasks.ProcessResources;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public abstract class ModDevPlugin implements Plugin<Project> {
 
@@ -140,11 +144,14 @@ public abstract class ModDevPlugin implements Plugin<Project> {
                 properties.list("curseforge_required_dependency_ids").stream().filter(id -> !CURSEFORGE_NEVER.contains(id)).forEach(curseforge::requires);
                 properties.list("curseforge_optional_dependency_ids").stream().filter(id -> !CURSEFORGE_NEVER.contains(id)).forEach(curseforge::optional);
                 curseforge.getMinecraftVersions().addAll(gameVersions);
-                curseforge.getClientRequired().set(true);
-                curseforge.getServerRequired().set(true);
+                curseforge.getClient().set(true);
+                curseforge.getServer().set(true);
             });
         }
 
+        ModrinthEnvironment environment = properties.has("modrinth_environment")
+            ? modrinthEnvironment(properties.get("modrinth_environment"))
+            : null;
         if(properties.has("modrinth_project_id")){
             publishing.modrinth(modrinth -> {
                 modrinth.getAccessToken().set(project.getProviders().environmentVariable("MODRINTH_TOKEN"));
@@ -153,6 +160,8 @@ public abstract class ModDevPlugin implements Plugin<Project> {
                 properties.list("modrinth_required_dependency_ids").forEach(modrinth::requires);
                 properties.list("modrinth_optional_dependency_ids").forEach(modrinth::optional);
                 modrinth.getMinecraftVersions().addAll(gameVersions);
+                if(environment != null)
+                    modrinth.getEnvironment().set(environment);
             });
         }
 
@@ -162,5 +171,15 @@ public abstract class ModDevPlugin implements Plugin<Project> {
             task.setDescription("Publishes the mod to CurseForge and Modrinth");
             task.dependsOn("publishMods");
         });
+    }
+
+    private static ModrinthEnvironment modrinthEnvironment(String value){
+        // The enum's serial names, which are Modrinth's own values, are its constant names in lower case
+        for(ModrinthEnvironment environment : ModrinthEnvironment.values()){
+            if(environment.name().toLowerCase(Locale.ROOT).equals(value))
+                return environment;
+        }
+        String known = Arrays.stream(ModrinthEnvironment.values()).map(e -> e.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", "));
+        throw new GradleException("Unknown modrinth_environment '" + value + "' in gradle.properties, expected one of: " + known + "!");
     }
 }
