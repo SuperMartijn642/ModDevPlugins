@@ -29,7 +29,8 @@ subprojects {
             // Local test repository until the maven is up, see README
             maven {
                 name = "local"
-                url = rootProject.layout.projectDirectory.dir("../maven")
+                // work/maven, also from a worktree in work/GradlePlugins-wt/<name>
+                url = rootProject.layout.projectDirectory.dir(rootProject.projectDir.parentFile.name == "GradlePlugins-wt" ? "../../maven" : "../maven")
             }
         }
     }
