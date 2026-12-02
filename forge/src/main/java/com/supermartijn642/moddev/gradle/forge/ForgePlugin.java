@@ -171,7 +171,10 @@ public class ForgePlugin extends ModDevPlugin {
             task.getInput().fileProvider(project.provider(original::getSingleFile));
             task.getOutput().set(project.getLayout().getBuildDirectory().file(project.provider(() -> folder + "/" + original.getSingleFile().getName())));
         });
-        return renamer.dependency(notation, rename -> rename.getInput().set(clean.flatMap(CleanDependencyJar::getOutput)));
+        return renamer.dependency(notation, rename -> {
+            rename.getInput().set(clean.flatMap(CleanDependencyJar::getOutput));
+            rename.doLast(new CleanDependencyJar.RestoreModsToml());
+        });
     }
 
     private static String notation(ModuleDependency dependency){

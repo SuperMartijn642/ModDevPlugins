@@ -1,6 +1,9 @@
 package com.supermartijn642.moddev.gradle.forge;
 
+import net.minecraftforge.renamer.gradle.RenameJar;
+import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.Task;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.InputFile;
@@ -11,9 +14,12 @@ import org.gradle.api.tasks.TaskAction;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
@@ -21,12 +27,15 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Copies a dependency jar for the Renamer without its signature files, since the renamed classes no longer match them.
+ * Copies a dependency jar for the Renamer without its signature files, since the renamed classes no longer match them,
+ * and with a mods.toml that lists no access transformers under another name, see {@link RestoreModsToml}.
  */
 @CacheableTask
 public abstract class CleanDependencyJar extends DefaultTask {
 
     private static final List<String> SIGNATURE_EXTENSIONS = List.of(".sf", ".rsa", ".dsa", ".ec");
+    private static final String MODS_TOML = "META-INF/mods.toml";
+    private static final String HIDDEN_MODS_TOML = "META-INF/mods.toml.renaming";
 
     @InputFile
     @PathSensitive(PathSensitivity.NONE)
@@ -45,11 +54,32 @@ public abstract class CleanDependencyJar extends DefaultTask {
             while((entry = input.getNextEntry()) != null){
                 if(isSignature(entry.getName()))
                     continue;
-                ZipEntry copy = new ZipEntry(entry.getName());
+                byte[] data = input.readAllBytes();
+                // The Renamer only reads access transformer paths from mods.toml, and its parser fails on some valid files
+                boolean hideModsToml = entry.getName().equals(MODS_TOML) && !new String(data, StandardCharsets.UTF_8).contains("accessTransformers");
+                ZipEntry copy = new ZipEntry(hideModsToml ? HIDDEN_MODS_TOML : entry.getName());
                 copy.setTime(entry.getTime());
                 zip.putNextEntry(copy);
-                copy(input, zip);
+                zip.write(data);
                 zip.closeEntry();
+            }
+        }
+    }
+
+    /**
+     * Puts back the mods.toml that {@link CleanDependencyJar} kept away from the Renamer.
+     */
+    public static class RestoreModsToml implements Action<Task> {
+
+        @Override
+        public void execute(Task task){
+            File jar = ((RenameJar)task).getOutput().get().getAsFile();
+            try(FileSystem zip = FileSystems.newFileSystem(jar.toPath())){
+                Path hidden = zip.getPath(HIDDEN_MODS_TOML);
+                if(Files.exists(hidden))
+                    Files.move(hidden, zip.getPath(MODS_TOML));
+            }catch(IOException e){
+                throw new UncheckedIOException(e);
             }
         }
     }
@@ -61,10 +91,4 @@ public abstract class CleanDependencyJar extends DefaultTask {
         return SIGNATURE_EXTENSIONS.stream().anyMatch(lowerCase::endsWith);
     }
 
-    private static void copy(InputStream input, OutputStream output) throws IOException{
-        byte[] buffer = new byte[8192];
-        int read;
-        while((read = input.read(buffer)) > 0)
-            output.write(buffer, 0, read);
-    }
 }
