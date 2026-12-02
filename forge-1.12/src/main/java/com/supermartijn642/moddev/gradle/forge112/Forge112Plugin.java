@@ -21,17 +21,11 @@ import org.gradle.api.tasks.bundling.AbstractArchiveTask;
 import org.gradle.jvm.tasks.Jar;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.jar.JarFile;
-import java.util.jar.Manifest;
 
 /**
  * Forge 1.12.2 with RetroFuturaGradle. Mixin and MixinExtras come from MixinBooter, which is on the dev classpath but
@@ -86,19 +80,8 @@ public class Forge112Plugin extends ModDevPlugin {
         minecraft.getUseDependencyAccessTransformers().set(true);
         minecraft.getUsername().set("Developer");
         minecraft.getExtraRunJvmArguments().add("-Dforge.logging.markers=REGISTRIES");
-        // FML only looks for coremods in the mods folder, so in dev the mod's own and its dependencies' are named
-        // (not for runObfClient and runObfServer, which load the reobfuscated jars from a mods folder)
-        project.getTasks().withType(RunMinecraftTask.class).matching(task -> !task.getName().contains("Obf")).configureEach(task ->
-            task.doFirst("find coremods", t -> {
-                RunMinecraftTask run = (RunMinecraftTask)t;
-                Set<String> coreMods = new LinkedHashSet<>();
-                if(coreMod != null)
-                    coreMods.add(coreMod);
-                coreMods.addAll(coreModsIn(run.getClasspath()));
-                if(!coreMods.isEmpty())
-                    run.systemProperty("fml.coreMods.load", String.join(",", coreMods));
-            })
-        );
+        // No 'fml.coreMods.load' needed: RetroFuturaGradle's GradleStart loads the coremods named in the manifests of the jars
+        // on the run classpath, which includes the mod's own dev jar
 
         // A generated Tags class replaces the '@mod_id@' tokens in the main class
         Map<String,Object> tags = new LinkedHashMap<>();
@@ -167,8 +150,10 @@ public class Forge112Plugin extends ModDevPlugin {
             task.setup(project);
             task.setGroup("Modded Minecraft");
             task.setDescription("Runs the client with Core Lib's data generators for this mod");
-            task.dependsOn(runClient.map(client -> client.getDependsOn()));
-            task.classpath(runClient.map(client -> client.getClasspath()));
+            // The client's dependencies and classpath, but not the client run itself (a mapped task provider would add it)
+            RunMinecraftTask client = runClient.get();
+            task.dependsOn(client.getDependsOn().toArray());
+            task.classpath(client.getClasspath());
             task.getMainClass().set("GradleStart");
             task.getUsername().set(project.getExtensions().getByType(MinecraftExtension.class).getUsername());
             task.systemProperty("--generatorModid", modId);
@@ -181,26 +166,6 @@ public class Forge112Plugin extends ModDevPlugin {
                     throw new GradleException("The data run failed with exit code " + exitCode);
             });
         });
-    }
-
-    /**
-     * The 'FMLCorePlugin' manifest entries of the jars on a classpath.
-     */
-    private static List<String> coreModsIn(Iterable<File> classpath){
-        List<String> coreMods = new ArrayList<>();
-        for(File file : classpath){
-            if(!file.isFile() || !file.getName().endsWith(".jar"))
-                continue;
-            try(JarFile jar = new JarFile(file)){
-                Manifest manifest = jar.getManifest();
-                String coreMod = manifest == null ? null : manifest.getMainAttributes().getValue("FMLCorePlugin");
-                if(coreMod != null && !coreMod.isBlank())
-                    coreMods.add(coreMod.trim());
-            }catch(IOException e){
-                throw new UncheckedIOException("Could not read " + file, e);
-            }
-        }
-        return coreMods;
     }
 
     /**
