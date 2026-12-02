@@ -67,6 +67,7 @@ public class Forge112Plugin extends ModDevPlugin {
         minecraft.getUseDependencyAccessTransformers().set(true);
         minecraft.getUsername().set("Developer");
         minecraft.getExtraRunJvmArguments().add("-Dforge.logging.markers=REGISTRIES");
+        this.runSystemProperties(project, properties).forEach((key, value) -> minecraft.getExtraRunJvmArguments().add("-D" + key + "=" + value));
 
         // Generated Tags class instead of '@mod_id@' tokens
         Map<String,Object> tags = new LinkedHashMap<>();

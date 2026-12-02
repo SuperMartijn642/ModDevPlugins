@@ -49,7 +49,11 @@ public class LegacyForgePlugin extends ModDevPlugin {
         SourceSet main = project.getExtensions().getByType(SourceSetContainer.class).getByName("main");
         String modId = properties.get("mod_id");
         this.registerDataResources(project);
-        forge.getRuns().configureEach(run -> run.systemProperty("forge.logging.markers", "REGISTRIES"));
+        Map<String,String> systemProperties = this.runSystemProperties(project, properties);
+        forge.getRuns().configureEach(run -> {
+            run.systemProperty("forge.logging.markers", "REGISTRIES");
+            systemProperties.forEach(run::systemProperty);
+        });
         forge.getRuns().create("client", run -> {
             run.client();
             run.getIdeName().set("Forge Client");

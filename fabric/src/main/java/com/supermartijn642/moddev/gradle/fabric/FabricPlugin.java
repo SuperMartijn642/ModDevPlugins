@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Map;
 
 public class FabricPlugin extends ModDevPlugin {
 
@@ -65,10 +66,16 @@ public class FabricPlugin extends ModDevPlugin {
         if(accessWidener != null)
             loom.getAccessWidenerPath().set(accessWidener);
 
-        loom.getRuns().named("client", run -> run.getDisplayName().set("Fabric Client"));
+        // The datagen run inherits the client's system properties
+        Map<String,String> systemProperties = this.runSystemProperties(project, properties);
+        loom.getRuns().named("client", run -> {
+            run.getDisplayName().set("Fabric Client");
+            systemProperties.forEach(run::property);
+        });
         loom.getRuns().named("server", run -> {
             run.getDisplayName().set("Fabric Server");
             run.programArg("-nogui");
+            systemProperties.forEach(run::property);
         });
         loom.getRuns().register("datagenClient", run -> {
             run.inherit(loom.getRuns().getByName("client"));

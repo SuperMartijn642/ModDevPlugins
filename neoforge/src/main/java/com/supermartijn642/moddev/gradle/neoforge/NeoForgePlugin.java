@@ -11,6 +11,7 @@ import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.jvm.tasks.Jar;
 
 import java.util.List;
+import java.util.Map;
 
 public class NeoForgePlugin extends ModDevPlugin {
 
@@ -41,7 +42,11 @@ public class NeoForgePlugin extends ModDevPlugin {
         neoForge.getValidateAccessTransformers().set(true);
 
         String modId = properties.get("mod_id");
-        neoForge.getRuns().configureEach(run -> run.systemProperty("forge.logging.markers", "REGISTRIES"));
+        Map<String,String> systemProperties = this.runSystemProperties(project, properties);
+        neoForge.getRuns().configureEach(run -> {
+            run.systemProperty("forge.logging.markers", "REGISTRIES");
+            systemProperties.forEach(run::systemProperty);
+        });
         neoForge.getRuns().create("client", run -> run.client());
         neoForge.getRuns().create("server", run -> {
             run.server();

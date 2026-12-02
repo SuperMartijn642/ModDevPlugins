@@ -20,6 +20,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -107,6 +108,21 @@ public abstract class ModDevPlugin implements Plugin<Project> {
         if(matcher.find())
             values.put("mod_version", modVersion.substring(0, matcher.start()) + "+" + modVersion.substring(matcher.start()));
         values.put("version", project.getVersion().toString());
+        return values;
+    }
+
+    protected Map<String,String> runSystemProperties(Project project, ModProperties properties){
+        Map<String,String> values = new LinkedHashMap<>();
+        for(String entry : properties.list("run_system_properties")){
+            int separator = entry.indexOf('=');
+            if(separator <= 0)
+                throw new GradleException("Invalid entry '" + entry + "' in run_system_properties, expected key=value!");
+            String value = entry.substring(separator + 1);
+            // A value starting with './' is a path relative to the project folder, the runs get its absolute path
+            if(value.startsWith("./"))
+                value = project.file(value.substring(2)).getAbsolutePath();
+            values.put(entry.substring(0, separator), value);
+        }
         return values;
     }
 

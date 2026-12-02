@@ -176,9 +176,11 @@ public class ForgePlugin extends ModDevPlugin {
             });
         }
         SourceSet main = sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME);
+        Map<String,String> systemProperties = this.runSystemProperties(project, properties);
         minecraft.getRuns().configureEach(run -> {
             run.getWorkingDir().set(project.getLayout().getProjectDirectory().dir("run"));
             run.systemProperty("forge.logging.markers", "REGISTRIES");
+            systemProperties.forEach(run::systemProperty);
             // FG7 only sets MOD_CLASSES when the userdev config asks for it
             run.getMods().create(modId).source(main);
             run.environment(project.provider(() -> Map.of("MOD_CLASSES", modId + "%%" + main.getOutput().getResourcesDir().getAbsolutePath()
