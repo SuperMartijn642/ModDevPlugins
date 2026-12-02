@@ -167,8 +167,8 @@ public class ForgePlugin extends ModDevPlugin {
     private void configureRuns(Project project, MinecraftExtensionForProject minecraft, ModProperties properties){
         String modId = properties.get("mod_id");
         SourceSetContainer sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
-        if(MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.5")){
-            // Forge makes every classpath folder its own mod, so put classes and resources in one folder
+        if(MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.3")){
+            // From Forge 49 (ForgeBootstrap) every classpath folder is its own mod, so put classes and resources in one folder
             sourceSets.configureEach(sourceSet -> {
                 Provider<Directory> folder = project.getLayout().getBuildDirectory().dir("sourceSets/" + sourceSet.getName());
                 sourceSet.getOutput().setResourcesDir(folder);
