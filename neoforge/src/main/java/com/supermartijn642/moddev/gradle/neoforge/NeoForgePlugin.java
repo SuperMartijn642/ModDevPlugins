@@ -13,8 +13,10 @@ import org.gradle.jvm.tasks.Jar;
 import java.util.List;
 
 /**
- * NeoForge 1.20.4 and newer with ModDevGradle. NeoForge ships Mixin and MixinExtras and its runtime uses the dev
- * names, so no refmap is needed. The access transformer at META-INF/accesstransformer.cfg is picked up by ModDevGradle.
+ * NeoForge 1.20.4 and newer with ModDevGradle. NeoForge ships Mixin and MixinExtras and runs on Mojang names in
+ * production since 20.2 (NeoForge's own 20.4 jar and access transformer use Mojang names, NeoGradle 7 never
+ * reobfuscated), so the plain jar is the release jar and no refmap is needed. The access transformer at
+ * META-INF/accesstransformer.cfg is picked up by ModDevGradle.
  */
 public class NeoForgePlugin extends ModDevPlugin {
 
