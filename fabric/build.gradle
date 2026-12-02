@@ -1,5 +1,21 @@
 apply plugin: "java-gradle-plugin"
 
+// Loom 1.19 is built for Java 25, so this plugin is too (Gradle must run on Java 25 for Fabric builds anyway)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
 dependencies {
     implementation project(":common")
+    implementation "net.fabricmc:fabric-loom:${loom_version}"
+}
+
+gradlePlugin {
+    plugins {
+        fabric {
+            id = "com.supermartijn642.mod-dev.fabric"
+            implementationClass = "com.supermartijn642.moddev.gradle.fabric.FabricPlugin"
+        }
+    }
 }
