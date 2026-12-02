@@ -34,6 +34,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -49,6 +50,8 @@ public class ForgePlugin extends ModDevPlugin {
     private static final String MIXINS_FILE = "src/main/resources/modid.mixins.json";
     private static final String ACCESS_TRANSFORMER_FILE = "src/main/resources/META-INF/accesstransformer.cfg";
     private static final List<String> MOD_CONFIGURATIONS = List.of("implementation", "compileOnly", "runtimeOnly", "api");
+    private static final String LWJGL_VERSION = "3.2.2";
+    private static final List<String> LWJGL_MODULES = List.of("lwjgl", "lwjgl-jemalloc", "lwjgl-openal", "lwjgl-opengl", "lwjgl-glfw", "lwjgl-stb");
 
     @Override
     protected String loader(){
@@ -122,6 +125,8 @@ public class ForgePlugin extends ModDevPlugin {
         DependencyHandler dependencies = project.getDependencies();
         MavenizerInstance forge = minecraft.dependency("net.minecraftforge:forge:" + minecraftVersion + "-" + properties.get("forge_version"));
         dependencies.addProvider("implementation", forge.asProvider());
+        if(!MinecraftVersion.atLeast(minecraftVersion, "1.15"))
+            this.addLwjgl(dependencies);
         if(!obfuscated){
             // Mojang ships jopt-simple 5, some libraries ask for 6
             ExternalModuleDependency joptSimple = (ExternalModuleDependency)dependencies.create("net.sf.jopt-simple:jopt-simple:5.0.4");
@@ -141,6 +146,19 @@ public class ForgePlugin extends ModDevPlugin {
         this.configureRuns(project, minecraft, properties);
         this.configureMixin(project, minecraft, renamer, properties);
         this.configureReleaseJar(project, renamer, properties);
+    }
+
+    /**
+     * Mavenizer 0.5.21 leaves LWJGL out of the 1.14.4 dependency (its libraries have OS rules), so add it here: the
+     * jars to compile against and the natives for this OS to run the client.
+     */
+    private void addLwjgl(DependencyHandler dependencies){
+        String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        String natives = os.contains("win") ? "natives-windows" : os.contains("mac") ? "natives-macos" : "natives-linux";
+        for(String module : LWJGL_MODULES){
+            dependencies.add("implementation", "org.lwjgl:" + module + ":" + LWJGL_VERSION);
+            dependencies.add("runtimeOnly", "org.lwjgl:" + module + ":" + LWJGL_VERSION + ":" + natives);
+        }
     }
 
     /**
