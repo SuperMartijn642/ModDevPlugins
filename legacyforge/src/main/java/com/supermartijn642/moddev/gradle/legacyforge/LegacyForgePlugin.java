@@ -3,6 +3,7 @@ package com.supermartijn642.moddev.gradle.legacyforge;
 import com.supermartijn642.moddev.gradle.MinecraftVersion;
 import com.supermartijn642.moddev.gradle.ModDevPlugin;
 import com.supermartijn642.moddev.gradle.ModProperties;
+import groovy.json.JsonSlurper;
 import net.neoforged.moddevgradle.legacyforge.dsl.LegacyForgeExtension;
 import net.neoforged.moddevgradle.legacyforge.dsl.MixinExtension;
 import org.gradle.api.Project;
@@ -23,6 +24,8 @@ public class LegacyForgePlugin extends ModDevPlugin {
     private static final String MIXIN_VERSION = "0.8.5";
     private static final String MIXIN_EXTRAS_VERSION = "0.4.1";
     private static final String DATA_RESOURCES_TASK = "prepareDataResources";
+    private static final String MIXINS_FILE = "src/main/resources/modid.mixins.json";
+    private static final List<String> MIXIN_LISTS = List.of("mixins", "client", "server");
 
     @Override
     protected String loader(){
@@ -89,8 +92,8 @@ public class LegacyForgePlugin extends ModDevPlugin {
     private void configureMixin(Project project, ModProperties properties, SourceSet main){
         String modId = properties.get("mod_id");
         DependencyHandler dependencies = project.getDependencies();
-        // Without a mixin config the processor writes no refmap mappings, which reobfJar would then miss
-        if(new File(project.getProjectDir(), "src/main/resources/modid.mixins.json").isFile()){
+        // Without a mixin the processor writes no refmap mappings, which reobfJar would then miss
+        if(listsMixins(new File(project.getProjectDir(), MIXINS_FILE))){
             dependencies.add("annotationProcessor", "org.spongepowered:mixin:" + MIXIN_VERSION + ":processor");
             MixinExtension mixin = project.getExtensions().getByType(MixinExtension.class);
             mixin.add(main, modId + ".mixins.refmap.json");
@@ -106,6 +109,15 @@ public class LegacyForgePlugin extends ModDevPlugin {
             dependencies.add("implementation", "io.github.llamalad7:mixinextras-forge:" + version);
             dependencies.add("jarJar", "io.github.llamalad7:mixinextras-forge:" + version);
         }
+    }
+
+    private static boolean listsMixins(File config){
+        if(!config.isFile())
+            return false;
+        Object json = new JsonSlurper().parse(config);
+        if(!(json instanceof Map<?,?> map))
+            return false;
+        return MIXIN_LISTS.stream().map(map::get).anyMatch(list -> list instanceof List<?> mixins && !mixins.isEmpty());
     }
 
     @Override
