@@ -87,10 +87,12 @@ public class ForgePlugin extends ModDevPlugin {
     }
 
     /**
-     * MixinExtras is bundled with Jar-in-Jar, which Forge supports from 1.18.2.
+     * MixinExtras is bundled with Jar-in-Jar, which Forge supports from 1.18.2, until Forge ships it itself: from Forge
+     * 60.1 (1.21.10, MinecraftForge#10709), which puts it on the classpath like Mixin.
      */
     private static boolean bundlesMixinExtras(ModProperties properties){
-        return MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.18.2");
+        String minecraftVersion = properties.get("minecraft_version");
+        return MinecraftVersion.atLeast(minecraftVersion, "1.18.2") && !MinecraftVersion.atLeast(minecraftVersion, "1.21.10");
     }
 
     @Override
@@ -244,7 +246,8 @@ public class ForgePlugin extends ModDevPlugin {
 
     private void configureReleaseJar(Project project, RenamerExtension renamer, ModProperties properties){
         TaskProvider<Jar> jar = project.getTasks().named("jar", Jar.class);
-        jar.configure(task -> task.getArchiveClassifier().set("dev"));
+        if(renamer != null || bundlesMixinExtras(properties))
+            jar.configure(task -> task.getArchiveClassifier().set("dev"));
         TaskProvider<? extends AbstractArchiveTask> combined = jar;
         if(bundlesMixinExtras(properties)){
             TaskProvider<Jar> jarJar = project.getTasks().named("jarJar", Jar.class);
