@@ -105,8 +105,8 @@ public class ForgePlugin extends ModDevPlugin {
         DependencyHandler dependencies = project.getDependencies();
         MavenizerInstance forge = minecraft.dependency("net.minecraftforge:forge:" + minecraftVersion + "-" + properties.get("forge_version"));
         dependencies.addProvider("implementation", forge.asProvider());
-        // Mavenizer leaves LWJGL out of the 1.14.4 dependency
-        if(!MinecraftVersion.atLeast(minecraftVersion, "1.15"))
+        // Mavenizer leaves LWJGL out of the 1.14 to 1.16 dependencies
+        if(!MinecraftVersion.atLeast(minecraftVersion, "1.17"))
             this.addLwjgl(dependencies);
         if(!obfuscated){
             // Mojang ships jopt-simple 5, some libraries ask for 6
