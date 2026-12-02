@@ -2,4 +2,14 @@ apply plugin: "java-gradle-plugin"
 
 dependencies {
     implementation project(":common")
+    implementation "net.neoforged:moddev-gradle:${legacyforge_moddev_version}"
+}
+
+gradlePlugin {
+    plugins {
+        legacyforge {
+            id = "com.supermartijn642.mod-dev.legacyforge"
+            implementationClass = "com.supermartijn642.moddev.gradle.legacyforge.LegacyForgePlugin"
+        }
+    }
 }
