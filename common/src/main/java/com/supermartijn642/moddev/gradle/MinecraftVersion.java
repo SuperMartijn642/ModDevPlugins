@@ -1,8 +1,5 @@
 package com.supermartijn642.moddev.gradle;
 
-/**
- * Compares Minecraft versions like '1.12.2', '1.21.4' and '26.1'.
- */
 public final class MinecraftVersion {
 
     public static int compare(String a, String b){

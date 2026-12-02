@@ -24,48 +24,21 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * The parts every loader shares: version and names, Java, repositories, resources, a build folder per branch and
- * publishing. Each loader's plugin adds its toolchain on top. Anything a mod sets in its own build.gradle wins, since
- * that runs after the plugin.
- */
 public abstract class ModDevPlugin implements Plugin<Project> {
 
-    /**
-     * Mods that only Core Lib may depend on through CurseForge, because CurseForge shows one relations tab for all
-     * versions of a mod.
-     */
     private static final Set<String> CURSEFORGE_NEVER = Set.of("mixinbooter", "mixin-booter", "mixinbootstrap");
     private static final Pattern NON_NUMERIC = Pattern.compile("[^.0-9]");
 
-    /**
-     * Name of the loader in versions and folders, e.g. 'neoforge'.
-     */
     protected abstract String loader();
 
-    /**
-     * Name of the loader for players, e.g. 'NeoForge'.
-     */
     protected abstract String loaderName();
 
-    /**
-     * Resources in which properties are expanded, next to the mixin config and pack.mcmeta.
-     */
     protected abstract List<String> metadataFiles();
 
-    /**
-     * Applies and configures the loader's toolchain.
-     */
     protected abstract void applyToolchain(Project project, ModProperties properties);
 
-    /**
-     * Name of the task that runs the data generators.
-     */
     protected abstract String dataRunTask(ModProperties properties);
 
-    /**
-     * The jar that gets published.
-     */
     protected abstract Provider<RegularFile> releaseJar(Project project);
 
     @Override
@@ -73,7 +46,7 @@ public abstract class ModDevPlugin implements Plugin<Project> {
         ModProperties properties = ModProperties.load(project);
         String minecraftVersion = properties.get("minecraft_version");
 
-        // A build folder per branch, so switching branches never mixes their outputs
+        // Separate build folder per branch
         project.getLayout().getBuildDirectory().set(project.getLayout().getProjectDirectory().dir("build/" + this.loader() + "-" + minecraftVersion));
 
         project.getPluginManager().apply("java-library");
@@ -87,7 +60,6 @@ public abstract class ModDevPlugin implements Plugin<Project> {
         java.getToolchain().getLanguageVersion().set(JavaLanguageVersion.of(properties.get("java_target")));
         project.getTasks().withType(JavaCompile.class).configureEach(task -> {
             task.getOptions().setEncoding("UTF-8");
-            // Keep parameter names when compiling
             task.getOptions().getCompilerArgs().add("-parameters");
         });
 
@@ -123,14 +95,11 @@ public abstract class ModDevPlugin implements Plugin<Project> {
         });
     }
 
-    /**
-     * The strings that get expanded into resources: the mod's gradle.properties plus the version, with a '+' before
-     * any letters in mod_version (1.4.12b becomes 1.4.12+b) for the loaders' version parsers.
-     */
     protected Map<String,String> expandedProperties(Project project, ModProperties properties){
         Map<String,String> values = new HashMap<>(properties.all());
         String modVersion = properties.get("mod_version");
         Matcher matcher = NON_NUMERIC.matcher(modVersion);
+        // Turn 1.4.12b into 1.4.12+b for the loaders' version parsers
         if(matcher.find())
             values.put("mod_version", modVersion.substring(0, matcher.start()) + "+" + modVersion.substring(matcher.start()));
         values.put("version", project.getVersion().toString());
@@ -139,7 +108,6 @@ public abstract class ModDevPlugin implements Plugin<Project> {
 
     protected void configureResources(ProcessResources task, ModProperties properties){
         Map<String,String> values = this.expandedProperties(task.getProject(), properties);
-        // Every expanded value is an input, so changing any property reruns the task
         task.getInputs().properties(values);
         List<String> expanded = new ArrayList<>(this.metadataFiles());
         expanded.add("modid.mixins.json");

@@ -18,12 +18,6 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Forge 1.17 to 1.20.1 with ModDevGradle's legacyforge plugin. Forge runs on SRG names in this era, so the mixin
- * annotation processor writes a refmap and the reobfuscated jar is the one that gets published. Forge ships Mixin but
- * not MixinExtras, so MixinExtras gets bundled through jarJar from 1.18.2. The access transformer at
- * META-INF/accesstransformer.cfg is picked up by ModDevGradle.
- */
 public class LegacyForgePlugin extends ModDevPlugin {
 
     private static final String MIXIN_VERSION = "0.8.5";
@@ -79,10 +73,6 @@ public class LegacyForgePlugin extends ModDevPlugin {
         this.configureMixin(project, properties, main);
     }
 
-    /**
-     * The data run reads the mod's own resources through '--existing', with the properties expanded so pack.mcmeta and
-     * the metadata parse. The task is a ProcessResources task, so it gets the same expansion as the jar's resources.
-     */
     private void registerDataResources(Project project){
         project.getTasks().register(DATA_RESOURCES_TASK, ProcessResources.class, task -> {
             task.setDescription("Copies the mod's resources for the data run's existing files");
@@ -91,10 +81,6 @@ public class LegacyForgePlugin extends ModDevPlugin {
         });
     }
 
-    /**
-     * The mixin annotation processor and a refmap on every branch, the mixin config only when the mod has one, and
-     * MixinExtras bundled from 1.18.2, when Forge gained jarJar.
-     */
     private void configureMixin(Project project, ModProperties properties, SourceSet main){
         String modId = properties.get("mod_id");
         DependencyHandler dependencies = project.getDependencies();

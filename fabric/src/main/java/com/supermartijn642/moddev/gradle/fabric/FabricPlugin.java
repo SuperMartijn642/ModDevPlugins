@@ -17,18 +17,8 @@ import org.gradle.language.jvm.tasks.ProcessResources;
 import java.io.File;
 import java.util.List;
 
-/**
- * Fabric with Loom. Up to 1.21.11 Minecraft is obfuscated, so Loom remaps the jar to intermediary ('fabric-loom-remap').
- * Loom remaps the mixins' targets in the class files themselves (Fabric-Loom-Mixin-Remap-Type: static, Loom's default
- * since 1.14 and what the mods ship today), so no refmap is generated or needed; a 'refmap' entry in a mixin config
- * only makes Mixin warn. From 26.1 Minecraft ships unobfuscated: no mappings and no remapping ('fabric-loom'). Both
- * plugin ids come from the same Loom artifact. Fabric Loader ships Mixin and MixinExtras, so neither needs a dependency.
- */
 public class FabricPlugin extends ModDevPlugin {
 
-    /**
-     * Where the access widener may live, in the order they are tried.
-     */
     private static final List<String> ACCESS_WIDENERS = List.of("modid.accesswidener", "%s.accesswidener");
 
     @Override
@@ -46,9 +36,6 @@ public class FabricPlugin extends ModDevPlugin {
         return List.of("fabric.mod.json");
     }
 
-    /**
-     * Minecraft is obfuscated up to 1.21.11, so the jar gets remapped and mixins need a refmap.
-     */
     private static boolean remapped(ModProperties properties){
         return !MinecraftVersion.atLeast(properties.get("minecraft_version"), "26");
     }
@@ -91,7 +78,7 @@ public class FabricPlugin extends ModDevPlugin {
             run.getRunDirectory().set(project.getLayout().getBuildDirectory().dir("datagen"));
         });
 
-        // Runs use the mod's own Java, since older Fabric Loaders fail on the Java 25 that runs Gradle
+        // Older Fabric Loader versions fail on Java 25, so use the mod's own Java for the runs
         JavaToolchainService toolchains = project.getExtensions().getByType(JavaToolchainService.class);
         JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
         project.getTasks().withType(AbstractRunTask.class)

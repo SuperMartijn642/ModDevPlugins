@@ -12,12 +12,6 @@ import org.gradle.jvm.tasks.Jar;
 
 import java.util.List;
 
-/**
- * NeoForge 1.20.4 and newer with ModDevGradle. NeoForge ships Mixin and MixinExtras and runs on Mojang names in
- * production since 20.2 (NeoForge's own 20.4 jar and access transformer use Mojang names, NeoGradle 7 never
- * reobfuscated), so the plain jar is the release jar and no refmap is needed. The access transformer at
- * META-INF/accesstransformer.cfg is picked up by ModDevGradle.
- */
 public class NeoForgePlugin extends ModDevPlugin {
 
     @Override
@@ -35,9 +29,6 @@ public class NeoForgePlugin extends ModDevPlugin {
         return List.of("META-INF/neoforge.mods.toml", "META-INF/mods.toml");
     }
 
-    /**
-     * NeoForge splits the data run into client and server data from 1.21.4.
-     */
     private static boolean splitDataRuns(ModProperties properties){
         return MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.21.4");
     }

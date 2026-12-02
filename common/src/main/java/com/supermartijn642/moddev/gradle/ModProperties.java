@@ -13,10 +13,6 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
 
-/**
- * The properties from the mod's own gradle.properties file. Only this file is read, so values from the user's
- * ~/.gradle/gradle.properties (tokens etc.) never end up in expanded resources.
- */
 public final class ModProperties {
 
     public static ModProperties load(Project project){
@@ -26,7 +22,7 @@ public final class ModProperties {
         try{
             properties.load(new StringReader(text));
         }catch(IOException e){
-            throw new GradleException("Could not read gradle.properties", e);
+            throw new GradleException("Failed to read gradle.properties!", e);
         }
         Map<String,String> values = new TreeMap<>();
         properties.stringPropertyNames().forEach(key -> values.put(key, properties.getProperty(key).trim()));
@@ -42,7 +38,7 @@ public final class ModProperties {
     public String get(String key){
         String value = this.values.get(key);
         if(value == null || value.isEmpty())
-            throw new GradleException("Missing property '" + key + "' in gradle.properties");
+            throw new GradleException("Missing property '" + key + "' in gradle.properties!");
         return value;
     }
 
@@ -56,9 +52,6 @@ public final class ModProperties {
         return value != null && !value.isEmpty();
     }
 
-    /**
-     * A space separated list, empty when the property is missing or blank.
-     */
     public List<String> list(String key){
         String value = this.values.get(key);
         if(value == null || value.isBlank())

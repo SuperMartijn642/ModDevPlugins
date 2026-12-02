@@ -1,6 +1,6 @@
 apply plugin: "java-gradle-plugin"
 
-// RetroFuturaGradle 2 is compiled for Java 25, so builds that use this plugin run Gradle on Java 25
+// RetroFuturaGradle 2 requires Java 25
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 tasks.withType(JavaCompile).configureEach {
     options.release = 25

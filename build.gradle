@@ -26,7 +26,6 @@ subprojects {
 
     publishing {
         repositories {
-            // Local test repository until the maven is up, next to the checkout (or next to the worktrees folder)
             maven {
                 name = "local"
                 url = rootProject.layout.projectDirectory.dir(rootDir.parentFile.name.endsWith("-wt") ? "../../maven" : "../maven")

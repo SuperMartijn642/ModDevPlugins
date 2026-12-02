@@ -37,14 +37,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Forge 1.14 to 1.16.5 and 1.20.2 and newer with ForgeGradle 7. Up to 1.20.4 Forge uses SRG names at runtime, so
- * Renamer deobfuscates the mod dependencies, reobfuscates the release jar and the Mixin annotation processor writes a
- * refmap. From 1.20.6 the runtime uses the official names and the plain jar is the release jar.
- * <p>
- * Mod dependencies go in {@code modImplementation}, {@code modCompileOnly}, {@code modRuntimeOnly} and {@code modApi},
- * which deobfuscate them where needed.
- */
 public class ForgePlugin extends ModDevPlugin {
 
     private static final String MIXINS_FILE = "src/main/resources/modid.mixins.json";
@@ -68,31 +60,18 @@ public class ForgePlugin extends ModDevPlugin {
         return List.of("META-INF/mods.toml");
     }
 
-    /**
-     * Forge up to 1.20.4 runs with SRG names: dependencies need deobfuscating, the jar reobfuscating and mixins a refmap.
-     */
     private static boolean obfuscated(ModProperties properties){
         return !MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.5");
     }
 
-    /**
-     * Minecraft 26 and newer is not obfuscated, so it needs no mappings.
-     */
     private static boolean mapped(ModProperties properties){
         return !MinecraftVersion.atLeast(properties.get("minecraft_version"), "26");
     }
 
-    /**
-     * Forge ships Mixin from 1.15.2, before that it is a library in dev and MixinBootstrap in production.
-     */
     private static boolean shipsMixin(ModProperties properties){
         return MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.15");
     }
 
-    /**
-     * MixinExtras is bundled with Jar-in-Jar, which Forge supports from 1.18.2, until Forge ships it itself: from Forge
-     * 60.1 (1.21.10, MinecraftForge#10709), which puts it on the classpath like Mixin.
-     */
     private static boolean bundlesMixinExtras(ModProperties properties){
         String minecraftVersion = properties.get("minecraft_version");
         return MinecraftVersion.atLeast(minecraftVersion, "1.18.2") && !MinecraftVersion.atLeast(minecraftVersion, "1.21.10");
@@ -125,6 +104,7 @@ public class ForgePlugin extends ModDevPlugin {
         DependencyHandler dependencies = project.getDependencies();
         MavenizerInstance forge = minecraft.dependency("net.minecraftforge:forge:" + minecraftVersion + "-" + properties.get("forge_version"));
         dependencies.addProvider("implementation", forge.asProvider());
+        // Mavenizer leaves LWJGL out of the 1.14.4 dependency
         if(!MinecraftVersion.atLeast(minecraftVersion, "1.15"))
             this.addLwjgl(dependencies);
         if(!obfuscated){
@@ -148,10 +128,6 @@ public class ForgePlugin extends ModDevPlugin {
         this.configureReleaseJar(project, renamer, properties);
     }
 
-    /**
-     * Mavenizer 0.5.21 leaves LWJGL out of the 1.14.4 dependency (its libraries have OS rules), so add it here: the
-     * jars to compile against and the natives for this OS to run the client.
-     */
     private void addLwjgl(DependencyHandler dependencies){
         String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         String natives = os.contains("win") ? "natives-windows" : os.contains("mac") ? "natives-macos" : "natives-linux";
@@ -161,10 +137,6 @@ public class ForgePlugin extends ModDevPlugin {
         }
     }
 
-    /**
-     * The mod* configurations: plain extensions of the normal ones where the runtime uses the official names,
-     * otherwise each dependency is added deobfuscated.
-     */
     private void addModConfigurations(Project project, RenamerExtension renamer){
         for(String target : MOD_CONFIGURATIONS){
             String name = "mod" + Character.toUpperCase(target.charAt(0)) + target.substring(1);
@@ -196,8 +168,7 @@ public class ForgePlugin extends ModDevPlugin {
         String modId = properties.get("mod_id");
         SourceSetContainer sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
         if(MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.5")){
-            // Forge's bootstrap from 1.20.6 ignores MOD_CLASSES and makes every classpath folder its own mod, so
-            // classes and resources share one folder there (what FG7's merge-source-sets property does)
+            // Forge makes every classpath folder its own mod, so put classes and resources in one folder
             sourceSets.configureEach(sourceSet -> {
                 Provider<Directory> folder = project.getLayout().getBuildDirectory().dir("sourceSets/" + sourceSet.getName());
                 sourceSet.getOutput().setResourcesDir(folder);
@@ -208,8 +179,7 @@ public class ForgePlugin extends ModDevPlugin {
         minecraft.getRuns().configureEach(run -> {
             run.getWorkingDir().set(project.getLayout().getProjectDirectory().dir("run"));
             run.systemProperty("forge.logging.markers", "REGISTRIES");
-            // Tell Forge the classes and resources folders belong to the same mod; FG6 set MOD_CLASSES itself, FG7
-            // only when the userdev config asks for it
+            // FG7 only sets MOD_CLASSES when the userdev config asks for it
             run.getMods().create(modId).source(main);
             run.environment(project.provider(() -> Map.of("MOD_CLASSES", modId + "%%" + main.getOutput().getResourcesDir().getAbsolutePath()
                 + File.pathSeparator + modId + "%%" + main.getJava().getDestinationDirectory().get().getAsFile().getAbsolutePath())));
@@ -221,16 +191,11 @@ public class ForgePlugin extends ModDevPlugin {
             "--existing", project.file("src/main/resources").getAbsolutePath()));
     }
 
-    /**
-     * Mixin on every branch that has a mixin config: the annotation processor and refmap where the runtime uses SRG
-     * names, the MixinConfigs manifest entry, the config in the runs, and MixinExtras.
-     */
     private void configureMixin(Project project, MinecraftExtensionForProject minecraft, RenamerExtension renamer, ModProperties properties){
         DependencyHandler dependencies = project.getDependencies();
         String mixinVersion = properties.get("mixin_version", "0.8.5");
         String mixinExtrasVersion = properties.get("mixinextras_version", "0.5.5");
         if(!shipsMixin(properties)){
-            // Mixin's own ModLauncher service runs it in dev, MixinBootstrap (through Core Lib) in production
             ModuleDependency mixin = (ModuleDependency)dependencies.create("org.spongepowered:mixin:" + properties.get("mixin_library_version", "0.8.3-SNAPSHOT"));
             mixin.exclude(Map.of("module", "guava"));
             mixin.exclude(Map.of("module", "commons-io"));
@@ -251,7 +216,6 @@ public class ForgePlugin extends ModDevPlugin {
             dependencies.add("annotationProcessor", "org.spongepowered:mixin:" + mixinVersion + ":processor");
             if(bundlesMixinExtras(properties))
                 dependencies.add("annotationProcessor", "io.github.llamalad7:mixinextras-common:" + mixinExtrasVersion);
-            // Refmap (official to SRG), MixinConfigs manifest entry and the config and refmap remapping in the runs
             renamer.enableMixinRefmaps(mixin -> {
                 mixin.config(config);
                 mixin.getRefMap().set(properties.get("mod_id") + ".mixins.refmap.json");
@@ -273,7 +237,7 @@ public class ForgePlugin extends ModDevPlugin {
             combined = jarJar;
         }
         if(renamer != null){
-            // Reobfuscate to SRG names, including the names the Mixin annotation processor generated
+            // Reobfuscate to SRG names
             TaskProvider<RenameJar> reobf = renamer.classes(combined, task -> {
                 task.getArchiveClassifier().set("");
                 task.doLast(new StripParameterNames());
@@ -285,9 +249,6 @@ public class ForgePlugin extends ModDevPlugin {
             project.getExtensions().getExtraProperties().set("releaseJar", combined.flatMap(AbstractArchiveTask::getArchiveFile));
     }
 
-    /**
-     * Renamer adds the parameter names of abstract methods for FernFlower to the jar, which FG6's reobf jar never had.
-     */
     private static class StripParameterNames implements Action<Task> {
 
         @Override
