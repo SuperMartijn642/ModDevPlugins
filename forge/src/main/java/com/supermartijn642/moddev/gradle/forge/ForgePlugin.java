@@ -176,8 +176,8 @@ public class ForgePlugin extends ModDevPlugin {
         String modId = properties.get("mod_id");
         SourceSetContainer sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
         if(MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.5")){
-            // Forge's bootstrap ignores MOD_CLASSES and makes every classpath folder its own mod, so classes and
-            // resources share one folder (what FG7's merge-source-sets property does)
+            // Forge's bootstrap from 1.20.6 ignores MOD_CLASSES and makes every classpath folder its own mod, so
+            // classes and resources share one folder there (what FG7's merge-source-sets property does)
             sourceSets.configureEach(sourceSet -> {
                 Provider<Directory> folder = project.getLayout().getBuildDirectory().dir("sourceSets/" + sourceSet.getName());
                 sourceSet.getOutput().setResourcesDir(folder);
@@ -188,8 +188,11 @@ public class ForgePlugin extends ModDevPlugin {
         minecraft.getRuns().configureEach(run -> {
             run.getWorkingDir().set(project.getLayout().getProjectDirectory().dir("run"));
             run.systemProperty("forge.logging.markers", "REGISTRIES");
-            // Tell Forge the classes and resources folders belong to the same mod
+            // Tell Forge the classes and resources folders belong to the same mod; FG6 set MOD_CLASSES itself, FG7
+            // only when the userdev config asks for it
             run.getMods().create(modId).source(main);
+            run.environment(project.provider(() -> Map.of("MOD_CLASSES", modId + "%%" + main.getOutput().getResourcesDir().getAbsolutePath()
+                + File.pathSeparator + modId + "%%" + main.getJava().getDestinationDirectory().get().getAsFile().getAbsolutePath())));
         });
         minecraft.getRuns().create("client");
         minecraft.getRuns().create("server", run -> run.args("--nogui"));
