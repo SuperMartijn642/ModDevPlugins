@@ -18,8 +18,11 @@ import org.gradle.api.artifacts.ExternalModuleDependency;
 import org.gradle.api.artifacts.ModuleDependency;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.artifacts.dsl.RepositoryHandler;
+import org.gradle.api.file.Directory;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.SourceSet;
+import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.AbstractArchiveTask;
 import org.gradle.api.tasks.bundling.Jar;
@@ -171,9 +174,22 @@ public class ForgePlugin extends ModDevPlugin {
 
     private void configureRuns(Project project, MinecraftExtensionForProject minecraft, ModProperties properties){
         String modId = properties.get("mod_id");
+        SourceSetContainer sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
+        if(MinecraftVersion.atLeast(properties.get("minecraft_version"), "1.20.5")){
+            // Forge's bootstrap ignores MOD_CLASSES and makes every classpath folder its own mod, so classes and
+            // resources share one folder (what FG7's merge-source-sets property does)
+            sourceSets.configureEach(sourceSet -> {
+                Provider<Directory> folder = project.getLayout().getBuildDirectory().dir("sourceSets/" + sourceSet.getName());
+                sourceSet.getOutput().setResourcesDir(folder);
+                sourceSet.getJava().getDestinationDirectory().set(folder);
+            });
+        }
+        SourceSet main = sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME);
         minecraft.getRuns().configureEach(run -> {
             run.getWorkingDir().set(project.getLayout().getProjectDirectory().dir("run"));
             run.systemProperty("forge.logging.markers", "REGISTRIES");
+            // Tell Forge the classes and resources folders belong to the same mod
+            run.getMods().create(modId).source(main);
         });
         minecraft.getRuns().create("client");
         minecraft.getRuns().create("server", run -> run.args("--nogui"));
