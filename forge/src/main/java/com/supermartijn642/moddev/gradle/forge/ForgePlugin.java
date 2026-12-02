@@ -15,6 +15,7 @@ import org.gradle.api.Action;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
+import org.gradle.api.artifacts.Dependency;
 import org.gradle.api.artifacts.ExternalModuleDependency;
 import org.gradle.api.artifacts.ModuleDependency;
 import org.gradle.api.artifacts.dsl.DependencyHandler;
@@ -45,6 +46,8 @@ public class ForgePlugin extends ModDevPlugin {
     private static final List<String> MOD_CONFIGURATIONS = List.of("implementation", "compileOnly", "runtimeOnly", "api");
     private static final String LWJGL_VERSION = "3.2.2";
     private static final List<String> LWJGL_MODULES = List.of("lwjgl", "lwjgl-jemalloc", "lwjgl-openal", "lwjgl-opengl", "lwjgl-glfw", "lwjgl-stb");
+
+    private int cleanedDependencies = 0;
 
     @Override
     protected String loader(){
@@ -152,11 +155,23 @@ public class ForgePlugin extends ModDevPlugin {
             }
             configuration.getDependencies().all(dependency -> {
                 if(dependency instanceof ExternalModuleDependency module)
-                    project.getDependencies().addProvider(target, renamer.dependency(notation(module)));
+                    project.getDependencies().addProvider(target, this.renamedDependency(project, renamer, notation(module)));
                 else
                     project.getDependencies().add(target, dependency);
             });
         }
+    }
+
+    private Provider<Dependency> renamedDependency(Project project, RenamerExtension renamer, String notation){
+        // The Renamer gets a copy without signature files, which the renamed classes would no longer match
+        Configuration original = project.getConfigurations().detachedConfiguration(project.getDependencies().create(notation));
+        original.setTransitive(false);
+        String folder = "moddev/cleanDependencies/" + this.cleanedDependencies;
+        TaskProvider<CleanDependencyJar> clean = project.getTasks().register("_clean_dep_" + this.cleanedDependencies++, CleanDependencyJar.class, task -> {
+            task.getInput().fileProvider(project.provider(original::getSingleFile));
+            task.getOutput().set(project.getLayout().getBuildDirectory().file(project.provider(() -> folder + "/" + original.getSingleFile().getName())));
+        });
+        return renamer.dependency(notation, rename -> rename.getInput().set(clean.flatMap(CleanDependencyJar::getOutput)));
     }
 
     private static String notation(ModuleDependency dependency){
