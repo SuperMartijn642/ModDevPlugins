@@ -8,6 +8,7 @@ import net.minecraftforge.gradle.MavenizerInstance;
 import net.minecraftforge.gradle.MinecraftExtensionForProject;
 import net.minecraftforge.gradle.SlimeLauncherOptions;
 import net.minecraftforge.jarjar.gradle.JarJarExtension;
+import net.minecraftforge.renamer.gradle.ConvertMappings;
 import net.minecraftforge.renamer.gradle.RenameJar;
 import net.minecraftforge.renamer.gradle.RenamerExtension;
 import org.gradle.api.Action;
@@ -214,8 +215,12 @@ public class ForgePlugin extends ModDevPlugin {
             dependencies.add("jarJar", "io.github.llamalad7:mixinextras-forge:" + mixinExtrasVersion);
         }
 
-        if(!project.file(MIXINS_FILE).isFile())
+        if(!project.file(MIXINS_FILE).isFile()){
+            // Dependencies like Core Lib ship SRG refmaps, which the dev runs still need to remap
+            if(renamer != null)
+                this.remapDependencyRefmaps(minecraft, renamer);
             return;
+        }
         String config = properties.get("mod_id") + ".mixins.json";
         if(renamer != null){
             dependencies.add("annotationProcessor", "org.spongepowered:mixin:" + mixinVersion + ":processor");
@@ -229,6 +234,20 @@ public class ForgePlugin extends ModDevPlugin {
             project.getTasks().named("jar", Jar.class, jar -> jar.getManifest().attributes(Map.of("MixinConfigs", config)));
             minecraft.getRuns().configureEach(run -> run.args("--mixin.config", config));
         }
+    }
+
+    private void remapDependencyRefmaps(MinecraftExtensionForProject minecraft, RenamerExtension renamer){
+        // The run setup of the renamer's mixin config, without its processor, refmap and MixinConfigs entry
+        // Mixin wants SRG -> dev names in the srg format
+        TaskProvider<ConvertMappings> devMappings = renamer.convert("formatDevMixinMappings", (Provider<?>)null, "srg", task -> {
+            task.map(renamer.getMappings());
+            task.getReverse().set(true);
+        });
+        Provider<Map<String,String>> properties = devMappings.flatMap(ConvertMappings::getOutput).map(file -> Map.of(
+            "mixin.env.remapRefMap", "true",
+            "mixin.env.refMapRemappingFile", file.getAsFile().getAbsolutePath()
+        ));
+        minecraft.getRuns().configureEach(run -> run.systemProperties(properties));
     }
 
     private void configureReleaseJar(Project project, RenamerExtension renamer, ModProperties properties){
