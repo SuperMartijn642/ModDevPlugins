@@ -60,6 +60,7 @@ public class NeoForgePlugin extends ModDevPlugin {
             run.getProgramArguments().addAll("--mod", modId, "--all",
                 "--output", project.file("src/generated/resources").getAbsolutePath(),
                 "--existing", project.file("src/main/resources").getAbsolutePath());
+            properties.list("datagen_existing_mods").forEach(mod -> run.getProgramArguments().addAll("--existing-mod", mod));
         });
 
         neoForge.getMods().create(modId, mod -> mod.sourceSet(project.getExtensions().getByType(SourceSetContainer.class).getByName("main")));

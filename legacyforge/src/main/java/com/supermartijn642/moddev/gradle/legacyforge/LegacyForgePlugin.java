@@ -69,6 +69,7 @@ public class LegacyForgePlugin extends ModDevPlugin {
             run.getProgramArguments().addAll("--mod", modId, "--all",
                 "--output", project.file("src/generated/resources").getAbsolutePath(),
                 "--existing", project.getLayout().getBuildDirectory().dir("data_resources").get().getAsFile().getAbsolutePath());
+            properties.list("datagen_existing_mods").forEach(mod -> run.getProgramArguments().addAll("--existing-mod", mod));
         });
         project.getTasks().named(name -> name.equals("runData")).configureEach(task -> task.dependsOn(DATA_RESOURCES_TASK));
 

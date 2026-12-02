@@ -188,9 +188,12 @@ public class ForgePlugin extends ModDevPlugin {
         });
         minecraft.getRuns().create("client");
         minecraft.getRuns().create("server", run -> run.args("--nogui"));
-        minecraft.getRuns().create("data", run -> run.args("--mod", modId, "--all",
-            "--output", project.file("src/generated/resources").getAbsolutePath(),
-            "--existing", project.file("src/main/resources").getAbsolutePath()));
+        minecraft.getRuns().create("data", run -> {
+            run.args("--mod", modId, "--all",
+                "--output", project.file("src/generated/resources").getAbsolutePath(),
+                "--existing", project.file("src/main/resources").getAbsolutePath());
+            properties.list("datagen_existing_mods").forEach(mod -> run.args("--existing-mod", mod));
+        });
     }
 
     private void configureMixin(Project project, MinecraftExtensionForProject minecraft, RenamerExtension renamer, ModProperties properties){
