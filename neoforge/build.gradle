@@ -1,0 +1,15 @@
+apply plugin: "java-gradle-plugin"
+
+dependencies {
+    implementation project(":common")
+    implementation "net.neoforged:moddev-gradle:${neoforge_moddev_version}"
+}
+
+gradlePlugin {
+    plugins {
+        neoforge {
+            id = "com.supermartijn642.mod-dev.neoforge"
+            implementationClass = "com.supermartijn642.moddev.gradle.neoforge.NeoForgePlugin"
+        }
+    }
+}

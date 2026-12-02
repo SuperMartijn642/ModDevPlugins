@@ -1,0 +1,5 @@
+apply plugin: "java-gradle-plugin"
+
+dependencies {
+    implementation project(":common")
+}

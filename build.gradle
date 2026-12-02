@@ -1,0 +1,36 @@
+subprojects {
+    apply plugin: "java-library"
+    apply plugin: "maven-publish"
+
+    group = plugin_group
+    version = plugin_version
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+        withSourcesJar()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = 17
+    }
+
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = "https://maven.neoforged.net/releases" }
+        maven { url = "https://maven.minecraftforge.net" }
+        maven { url = "https://maven.fabricmc.net" }
+        maven { url = "https://nexus.gtnewhorizons.com/repository/public" }
+    }
+
+    publishing {
+        repositories {
+            // Local test repository until the maven is up, see README
+            maven {
+                name = "local"
+                url = rootProject.layout.projectDirectory.dir("../maven")
+            }
+        }
+    }
+}

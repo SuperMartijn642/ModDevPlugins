@@ -1,0 +1,12 @@
+dependencies {
+    compileOnly gradleApi()
+    api "me.modmuss50:mod-publish-plugin:${mod_publish_version}"
+}
+
+publishing {
+    publications {
+        common(MavenPublication) {
+            from components.java
+        }
+    }
+}

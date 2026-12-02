@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = "mod-dev"
+
+include "common"
+include "forge-1.12"
+include "forge"
+include "legacyforge"
+include "neoforge"
+include "fabric"
