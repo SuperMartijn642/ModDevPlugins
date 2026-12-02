@@ -26,10 +26,10 @@ subprojects {
 
     publishing {
         repositories {
-            // Local test repository until the maven is up, see README
+            // Local test repository until the maven is up, see README; worktrees in GradlePlugins-wt use the same one
             maven {
                 name = "local"
-                url = rootProject.layout.projectDirectory.dir("../maven")
+                url = rootProject.layout.projectDirectory.dir(rootDir.parentFile.name == "GradlePlugins-wt" ? "../../maven" : "../maven")
             }
         }
     }
