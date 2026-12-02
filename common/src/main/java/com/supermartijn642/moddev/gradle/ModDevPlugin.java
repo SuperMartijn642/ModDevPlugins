@@ -150,6 +150,8 @@ public abstract class ModDevPlugin implements Plugin<Project> {
         publishing.getType().set(ReleaseType.of(properties.get("publishing_release_type", "stable").toUpperCase(Locale.ROOT)));
         publishing.getChangelog().set(project.getProviders().fileContents(project.getLayout().getProjectDirectory().file("changelog.md")).getAsText());
         publishing.getModLoaders().add(this.loader());
+        // E.g. Forge 1.20.1 jars that also run on NeoForge
+        publishing.getModLoaders().addAll(properties.list("publishing_extra_loaders"));
         publishing.getMaxRetries().set(2);
         List<String> gameVersions = properties.list("publishing_game_versions");
 
