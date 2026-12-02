@@ -89,11 +89,11 @@ public class LegacyForgePlugin extends ModDevPlugin {
     private void configureMixin(Project project, ModProperties properties, SourceSet main){
         String modId = properties.get("mod_id");
         DependencyHandler dependencies = project.getDependencies();
-        dependencies.add("annotationProcessor", "org.spongepowered:mixin:" + MIXIN_VERSION + ":processor");
-
-        MixinExtension mixin = project.getExtensions().getByType(MixinExtension.class);
-        mixin.add(main, modId + ".mixins.refmap.json");
+        // Without a mixin config the processor writes no refmap mappings, which reobfJar would then miss
         if(new File(project.getProjectDir(), "src/main/resources/modid.mixins.json").isFile()){
+            dependencies.add("annotationProcessor", "org.spongepowered:mixin:" + MIXIN_VERSION + ":processor");
+            MixinExtension mixin = project.getExtensions().getByType(MixinExtension.class);
+            mixin.add(main, modId + ".mixins.refmap.json");
             String config = modId + ".mixins.json";
             mixin.config(config);
             project.getTasks().named("jar", Jar.class, jar -> jar.getManifest().attributes(Map.of("MixinConfigs", config)));
