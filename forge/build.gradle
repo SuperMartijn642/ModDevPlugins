@@ -2,4 +2,16 @@ apply plugin: "java-gradle-plugin"
 
 dependencies {
     implementation project(":common")
+    implementation "net.minecraftforge.gradle:net.minecraftforge.gradle.gradle.plugin:${forgegradle_version}"
+    implementation "net.minecraftforge.renamer:net.minecraftforge.renamer.gradle.plugin:${forge_renamer_version}"
+    implementation "net.minecraftforge.jarjar:net.minecraftforge.jarjar.gradle.plugin:${forge_jarjar_version}"
+}
+
+gradlePlugin {
+    plugins {
+        forge {
+            id = "com.supermartijn642.mod-dev.forge"
+            implementationClass = "com.supermartijn642.moddev.gradle.forge.ForgePlugin"
+        }
+    }
 }
