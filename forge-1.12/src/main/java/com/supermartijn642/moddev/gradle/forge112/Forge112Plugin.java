@@ -18,6 +18,7 @@ import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.AbstractArchiveTask;
+import org.gradle.language.jvm.tasks.ProcessResources;
 import org.gradle.jvm.tasks.Jar;
 
 import java.io.File;
@@ -32,6 +33,7 @@ public class Forge112Plugin extends ModDevPlugin {
     private static final String MIXIN_BOOTER_VERSION = "11.18";
     private static final String ACCESS_TRANSFORMER = "src/main/resources/META-INF/accesstransformer.cfg";
     private static final String MIXIN_CONFIG = "src/main/resources/modid.mixins.json";
+    private static final String LATE_MIXIN_CONFIG = "modid.mixins-late.json";
     private static final Set<Integer> DATA_RUN_EXIT_CODES = Set.of(0, 1);
 
     @Override
@@ -97,6 +99,15 @@ public class Forge112Plugin extends ModDevPlugin {
         });
 
         this.registerDataRun(project, modId);
+    }
+
+    @Override
+    protected void configureResources(ProcessResources task, ModProperties properties){
+        super.configureResources(task, properties);
+        // Late mixin config for MixinBooter's ILateMixinLoader, named by the mod itself rather than the manifest
+        Map<String,String> values = this.expandedProperties(task.getProject(), properties);
+        task.filesMatching(LATE_MIXIN_CONFIG, file -> file.expand(values));
+        task.rename("^" + LATE_MIXIN_CONFIG.replace(".", "\\.") + "$", properties.get("mod_id") + ".mixins-late.json");
     }
 
     protected void addMixin(Project project, ModProperties properties){
